@@ -1,0 +1,58 @@
+name: Build
+
+# the demo of ImMcp and the tests of ImMcp : configure, build, ctest on Linux (gcc, clang), Windows (msvc) and macOS (clang)
+
+on:
+  push:
+    branches:
+    - demo
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux_Gcc
+            os: ubuntu-latest
+            cc: gcc
+            cxx: g++
+          - name: Linux_Clang
+            os: ubuntu-latest
+            cc: clang
+            cxx: clang++
+          - name: Win_Msvc
+            os: windows-latest
+            cc: cl
+            cxx: cl
+          - name: Osx_Clang
+            os: macos-latest
+            cc: clang
+            cxx: clang++
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: demo
+    - name: checkout submodules
+      run: git submodule update --init --recursive
+    - name: Install OpenGL lib / Requirement for Glfw3
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          libgl1-mesa-dev libx11-dev libxi-dev libxrandr-dev \
+          libxinerama-dev libxcursor-dev libwayland-dev
+    - name: configure
+      run: >
+        cmake -S . -B build
+        -DCMAKE_C_COMPILER=${{ matrix.cc }}
+        -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+        -DCMAKE_BUILD_TYPE=Release
+        -DUSE_TESTS=ON
+    - name: build
+      run: cmake --build build --config Release
+    - name: ctest
+      run: ctest --test-dir build --build-config Release --output-on-failure

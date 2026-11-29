@@ -1,0 +1,45 @@
+name: Build
+
+# the Linux part of the GitHub matrix (Linux_Gcc, Linux_Clang) : configure, build, ctest
+# Windows and macOS stay on GitHub
+
+on:
+  push:
+    branches: [demo]
+  workflow_dispatch:
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        include:
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+    runs-on: debian13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Submodules
+        run: git submodule update --init --recursive
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_C_COMPILER=${{ matrix.cc }}
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_BUILD_TYPE=Release
+          -DUSE_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j"$(nproc)"
+
+      - name: Ctest
+        run: ctest --test-dir build --output-on-failure
