@@ -1,0 +1,8 @@
+[submodule "3rdparty/imgui"]
+	path = 3rdparty/imgui
+	url = https://github.com/ocornut/imgui.git
+	branch = docking
+[submodule "3rdparty/ImMcp"]
+	path = 3rdparty/ImMcp
+	url = https://github.com/aiekick/ImMcp.git
+	branch = master
